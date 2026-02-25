@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Implementation Rationale – Calculator App</title>
+  <style>
+    body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; line-height: 1.4; max-width: 700px; margin: 40px auto; padding: 0 20px; }
+    h1 { font-size: 16pt; margin-top: 24px; margin-bottom: 12px; }
+    h2 { font-size: 12pt; margin-top: 18px; margin-bottom: 8px; }
+    p { margin: 0 0 10px; }
+    .header { margin-bottom: 24px; }
+    .meta { margin: 16px 0; }
+    table { border-collapse: collapse; margin: 12px 0; }
+    th, td { border: 1px solid #333; padding: 6px 10px; text-align: left; }
+    th { background: #f0f0f0; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Implementation Rationale – Calculator App</h1>
+  <p><strong>CSC 4360/6370 – Mobile App Development | Assignment 01</strong></p>
+</div>
+
+<div class="meta">
+  <p><strong>Name:</strong> Abhinaya Mandela</p>
+  <p><strong>Student ID:</strong> 002983679</p>
+</div>
+
+<hr>
+
+<h2>1. Rationale Behind Implementation Decisions</h2>
+
+<p><strong>Overall approach</strong><br>
+The calculator was built to mirror the <strong>iOS Calculator</strong> app: a single-screen layout with a large display, circular buttons in a grid, and clear separation between number keys, function keys (C, ±, %), and operator keys (÷, ×, −, +, =). The app is implemented in one main file (<code>lib/main.dart</code>) with two stateful widgets: <strong>CalculatorApp</strong> (theme state) and <strong>CalculatorScreen</strong> (display and calculation state).</p>
+
+<p><strong>Core design choices</strong></p>
+<ul>
+  <li><strong>StatefulWidget and setState():</strong> All values that change over time (display text, first operand, operator, and “should reset display” flag) are stored in the state of <code>CalculatorScreen</code>. Theme mode is stored in <code>CalculatorApp</code> so the whole app can switch between light and dark without losing calculator state.</li>
+  <li><strong>Two-operand, one-operator model:</strong> Each calculation is “first number → operator → second number → =”. Chaining (e.g. 5 + 3 = 8, then − 2) is supported by computing the previous result and using it as the first operand when a new operator is pressed.</li>
+  <li><strong>Display as a single string:</strong> The display is one <code>String</code> (<code>_display</code>) that shows either the current number being entered or the result/error message.</li>
+  <li><strong>Decimal and validation:</strong> A decimal point (“.”) is allowed only once per number. Leading zeros are avoided except for numbers like “0.5”.</li>
+</ul>
+
+<p><strong>Part II features implemented (4 of 6)</strong></p>
+<ol>
+  <li><strong>Theme toggle</strong> – Sun/moon icon in the top-right toggles between light and dark theme.</li>
+  <li><strong>Clear (C) button</strong> – One “C” button performs a full reset: display set to “0”, first operand and operator cleared.</li>
+  <li><strong>Error handling</strong> – Division by zero shows “Cannot divide by 0”; pressing “=” without a complete expression shows “Error: incomplete”. Both are cleared by pressing C.</li>
+  <li><strong>Button press animations</strong> – Each button uses <code>InkWell</code> (splash and highlight) and <code>AnimatedContainer</code> for tap feedback.</li>
+</ol>
+
+<p>Additional behavior: <strong>Decimal support</strong>, <strong>Percentage (%)</strong>, and <strong>Positive/negative (±)</strong> for a more complete, iOS-like experience.</p>
+
+<h2>2. Challenges Encountered During Development</h2>
+
+<ol>
+  <li><strong>Theme and widget structure</strong> – Initially, theme was toggled inside the screen and the screen’s build returned a second MaterialApp. The fix was to have a single theme switch at the app root.</li>
+  <li><strong>Division-by-zero and unassigned variables</strong> – In <code>_computeResult()</code>, when division by zero was detected, <code>result</code> was not assigned on that path. The Dart analyzer reported that <code>result</code> might be used unassigned. The logic had to satisfy the compiler on every path.</li>
+  <li><strong>Clear behavior</strong> – The assignment mentions both “C” and “AC”. The decision was one “C” button that always does a full clear so the calculator returns to a clean state with one press.</li>
+  <li><strong>Display overflow</strong> – Long numbers or error messages could overflow. Addressed with <code>SingleChildScrollView</code> and <code>TextOverflow.ellipsis</code>.</li>
+</ol>
+
+<h2>3. Strategies Used to Overcome Those Challenges</h2>
+
+<ol>
+  <li><strong>Single MaterialApp and theme state in root</strong> – Theme state was moved to <code>CalculatorApp</code>. It holds <code>_isDarkTheme</code> and passes <code>onToggleTheme</code> and <code>isDarkTheme</code> down to <code>CalculatorScreen</code>. One <code>MaterialApp</code> with <code>themeMode</code> gives a single source of truth.</li>
+  <li><strong>Initializing result and using an error flag</strong> – <code>result</code> was initialized to <code>0</code> and an <code>isError</code> flag used for division by zero. When <code>isError</code> is true, the UI shows the error message; when false, the formatted result is shown.</li>
+  <li><strong>One clear button with full reset</strong> – A single <code>_onClearPressed()</code> sets <code>_display = '0'</code>, clears <code>_firstOperand</code> and <code>_operator</code>, and resets <code>_shouldResetDisplay</code>.</li>
+  <li><strong>Scrollable, right-aligned display</strong> – The display uses <code>SingleChildScrollView</code> with <code>reverse: true</code> and <code>overflow: TextOverflow.ellipsis</code> so long content is handled gracefully.</li>
+</ol>
+
+<h2>4. Summary of Features Delivered</h2>
+
+<table>
+  <tr><th>Requirement / feature</th><th>Status</th></tr>
+  <tr><td>Part I: UI (0–9, +, −, ×, ÷, display)</td><td>✓</td></tr>
+  <tr><td>Part I: Basic arithmetic (two operands, one operator)</td><td>✓</td></tr>
+  <tr><td>Part I: Code structure and comments</td><td>✓</td></tr>
+  <tr><td>Part II: Theme toggle (light/dark)</td><td>✓</td></tr>
+  <tr><td>Part II: Clear / All Clear (C)</td><td>✓</td></tr>
+  <tr><td>Part II: Error handling (division by zero, incomplete input)</td><td>✓</td></tr>
+  <tr><td>Part II: Button press animations</td><td>✓</td></tr>
+  <tr><td>Decimal support</td><td>✓</td></tr>
+  <tr><td>Percentage (%) and ±</td><td>✓</td></tr>
+  <tr><td>iOS-style layout</td><td>✓</td></tr>
+</table>
+
+<p><em>Replace “[Insert your student ID here]” with your actual student ID before submission.</em></p>
+
+</body>
+</html>
